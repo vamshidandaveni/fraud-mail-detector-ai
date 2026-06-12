@@ -56,7 +56,14 @@ def extract_additional_features(df):
     df['subdomain_count'] = domain_features.apply(lambda x: x['subdomain_count'])
     df['hyphen_count'] = domain_features.apply(lambda x: x['hyphen_count'])
     df['digit_count'] = domain_features.apply(lambda x: x['digit_count'])
-
+    df['url_count'] = df['email_text'].apply(
+        lambda x: len(
+            re.findall(
+                r'https?://[^\s<>"\']+|www\.[^\s<>"\']+',
+                str(x)
+            )
+        )
+    )
     return df
 
 def train_and_save_model():
@@ -86,22 +93,23 @@ def train_and_save_model():
     categorical_transformer = Pipeline([
         ('hash', HashingVectorizer(n_features=100, alternate_sign=False))
     ])
-    
+
     numeric_features = [
-    'has_attachment',
-    'links_count',
-    'urgent_keywords',
-    'email_length',
-    'subject_length',
-    'link_density',
-    'domain_age',
-    'special_chars',
-    'html_tags',
-    'domain_length',
-    'subdomain_count',
-    'hyphen_count',
-    'digit_count'
-]
+        'has_attachment',
+        'links_count',
+        'urgent_keywords',
+        'email_length',
+        'subject_length',
+        'link_density',
+        'domain_age',
+        'special_chars',
+        'html_tags',
+        'domain_length',
+        'subdomain_count',
+        'hyphen_count',
+        'digit_count',
+        'url_count'
+    ]
     
     numeric_transformer = StandardScaler()
 

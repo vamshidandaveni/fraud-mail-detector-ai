@@ -62,7 +62,8 @@ def extract_features_from_email(email_text, subject="", has_attachment=None, lin
         'link_density': 0,
         'domain_age': 0,
         'special_chars': 0,
-        'html_tags': 0
+        'html_tags': 0,
+        'url_count': 0
     }
     
     
@@ -109,6 +110,12 @@ def extract_features_from_email(email_text, subject="", has_attachment=None, lin
     
    
     features['html_tags'] = len(re.findall(r'<[^>]+>', features['email_text'].lower()))
+    features['url_count'] = len(
+    re.findall(
+        r'https?://[^\s<>"\']+|www\.[^\s<>"\']+',
+        features['email_text']
+    )
+)
     
     return features
 
