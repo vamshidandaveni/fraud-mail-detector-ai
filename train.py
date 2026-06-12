@@ -11,25 +11,52 @@ import joblib
 import os
 import re
 from scipy.sparse import hstack
+import tldextract
+
+def extract_domain_features(domain):
+    if not domain:
+        return {
+            'domain_length': 0,
+            'subdomain_count': 0,
+            'hyphen_count': 0,
+            'digit_count': 0
+        }
+
+    extracted = tldextract.extract(str(domain))
+    main_domain = f"{extracted.domain}.{extracted.suffix}"
+
+    return {
+        'domain_length': len(main_domain),
+        'subdomain_count': len(extracted.subdomain.split('.')) if extracted.subdomain else 0,
+        'hyphen_count': main_domain.count('-'),
+        'digit_count': sum(c.isdigit() for c in main_domain)
+    }
 
 def extract_additional_features(df):
     """Extract additional engineered features from the email data"""
-    
+
     df['email_length'] = df['email_text'].apply(len)
     df['subject_length'] = df['subject'].apply(len)
-    
-   
+
     df['link_density'] = df['links_count'] / (df['email_length'] + 1)
-    
-    
-    df['domain_age'] = df['sender_domain'].apply(lambda x: hash(x) % 30)  # Placeholder for actual domain age
-    
-    
-    df['special_chars'] = df['email_text'].apply(lambda x: len(re.findall(r'[!$%^&*()_+|~=`{}\[\]:";\'<>?,./]', x)))
-    
-    
-    df['html_tags'] = df['email_text'].apply(lambda x: len(re.findall(r'<[^>]+>', x.lower())))
-    
+
+    df['domain_age'] = df['sender_domain'].apply(lambda x: hash(x) % 30)
+
+    df['special_chars'] = df['email_text'].apply(
+        lambda x: len(re.findall(r'[!$%^&*()_+|~=`{}\[\]:";\'<>?,./]', x))
+    )
+
+    df['html_tags'] = df['email_text'].apply(
+        lambda x: len(re.findall(r'<[^>]+>', x.lower()))
+    )
+
+    domain_features = df['sender_domain'].apply(extract_domain_features)
+
+    df['domain_length'] = domain_features.apply(lambda x: x['domain_length'])
+    df['subdomain_count'] = domain_features.apply(lambda x: x['subdomain_count'])
+    df['hyphen_count'] = domain_features.apply(lambda x: x['hyphen_count'])
+    df['digit_count'] = domain_features.apply(lambda x: x['digit_count'])
+
     return df
 
 def train_and_save_model():
@@ -60,9 +87,21 @@ def train_and_save_model():
         ('hash', HashingVectorizer(n_features=100, alternate_sign=False))
     ])
     
-    numeric_features = ['has_attachment', 'links_count', 'urgent_keywords',
-                       'email_length', 'subject_length', 'link_density',
-                       'domain_age', 'special_chars', 'html_tags']
+    numeric_features = [
+    'has_attachment',
+    'links_count',
+    'urgent_keywords',
+    'email_length',
+    'subject_length',
+    'link_density',
+    'domain_age',
+    'special_chars',
+    'html_tags',
+    'domain_length',
+    'subdomain_count',
+    'hyphen_count',
+    'digit_count'
+]
     
     numeric_transformer = StandardScaler()
 
